@@ -1,5 +1,3 @@
-from itertools import pairwise
-
 from passlib.context import CryptContext
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
