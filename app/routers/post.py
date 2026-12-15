@@ -1,4 +1,3 @@
-from typing import List
 from fastapi import HTTPException, status, Response, Depends , APIRouter
 from ..schemas import PostCreate, Post, PostGet
 from .. import models
@@ -11,7 +10,7 @@ router = APIRouter(
 )
 
 #get posts
-@router.get("/",response_model=List[PostGet])
+@router.get("/",response_model=PostGet)
 def get_posts(db: Session = Depends(get_db)):
     #cursor.execute(""" SELECT * FROM posts """)
     #posts = cursor.fetchall() 

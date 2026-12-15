@@ -1,10 +1,5 @@
 import datetime
-import email
-import email_validator
 from pydantic import BaseModel, EmailStr
-from typing import Optional
-
-from app.database import Base
 
 class Post(BaseModel):
     title:str
@@ -34,6 +29,9 @@ class UserOut(BaseModel):
     id:int
     email:EmailStr
     created_at: datetime.datetime
+    
+class UserLogin(UserCreate):
+    pass    
 
     
 #class UpdatePost(BaseModel):
