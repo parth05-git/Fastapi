@@ -1,12 +1,15 @@
+from typing import List
+from warnings import deprecated
 from fastapi import FastAPI, HTTPException, status, Response, Depends
-from pydantic import BaseModel
-from typing import Optional
-import psycopg2
-from psycopg2.extras import RealDictCursor
+from .schemas import PostBase, PostCreate , Post, PostGet, UserOut
+#import psycopg2
+#from psycopg2.extras import RealDictCursor
 from . import models
 from .database import engine, get_db
 from sqlalchemy.orm import Session
-
+from app import schemas
+from . utils import hash
+#syntax
 models.Base.metadata.create_all(bind=engine)
 
 app = FastAPI()  
@@ -20,13 +23,7 @@ except :
 finally :
     print("Operation performed")    """     
     
-
-class Post(BaseModel):
-    id: Optional[int] = None
-    title: str
-    content: str
-    published: bool = False
-
+#pydantic model used by server for req/res it's responsible for how req/res looks like
 #fastapi automatically converts it into json
 #root directory
 @app.get("/")
@@ -34,7 +31,7 @@ def read_root():
     return {"message": "Hello World"}
 
 #get posts
-@app.get("/get")
+@app.get("/posts",response_model=List[PostGet])
 def get_posts(db: Session = Depends(get_db)):
     #cursor.execute(""" SELECT * FROM posts """)
     #posts = cursor.fetchall() 
@@ -42,7 +39,7 @@ def get_posts(db: Session = Depends(get_db)):
     return posts
 
 #get posts by id {id} -> path parameter
-@app.get("/get/{id}")
+@app.get("/post/{id}", response_model=PostGet)
 def get_post_id(id : int, db: Session = Depends(get_db)):
     post = db.query(models.Post).filter(models.Post.id == id).first()
     print(post)
@@ -54,19 +51,19 @@ def get_post_id(id : int, db: Session = Depends(get_db)):
     return x"""
 
 #send posts
-@app.post("/create")
-def create_posts(post : Post, db: Session = Depends(get_db)):
+@app.post("/posts", status_code=status.HTTP_201_CREATED, response_model=Post)
+def create_posts(post : PostCreate, db: Session = Depends(get_db)):
     #cursor.execute(""" INSERT into posts (title, content, published) VALUES (%s, %s, %s) RETURNING * """, (post.title, post.content, post.published))
     #conn.commit()
     #new_post = cursor.fetchone()
-    new_post = models.Post(title=post.title,content=post.content,published=post.published)
+    new_post = models.Post(**post.dict())
     #db.add()-> creates a new entry in the table
     db.add(new_post)
     #db.commit()-> saves the table 
     db.commit()
     #db.refresh()-> makes a query again so that we can see updated results
     db.refresh(new_post)
-    return {"data" : new_post}
+    return new_post
 
 #delete post
 @app.delete("/post/{id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -82,6 +79,29 @@ def delete_post(id : int, db: Session = Depends(get_db)):
         return Response(status_code=status.HTTP_204_NO_CONTENT)
     else :
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Post {id} not found")  
+    
+@app.get("/users/{id}",response_model=schemas.UserOut)
+def get_user(id:int,db: Session = Depends(get_db)):
+    user = db.query(models.User).filter(models.User.id == id).first()
+    if user is not None :
+        return user
+    else:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+        
+    
+
+@app.post("/users",status_code=status.HTTP_201_CREATED, response_model=schemas.UserOut)
+def create_user(user: schemas.UserCreate , db: Session = Depends(get_db)):
+    #hash password
+    user.password = hash(user.password)
+    new_user = models.User(**user.dict())
+    db.add(new_user)
+    db.commit()
+    db.refresh(new_user)
+    return new_user
+    
+    
+        
     
    
     
